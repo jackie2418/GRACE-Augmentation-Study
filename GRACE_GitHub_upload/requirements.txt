@@ -1,0 +1,7 @@
+# Dependency names only; exact experiment versions have not yet been recorded.
+# Install a CUDA-compatible PyTorch build following https://pytorch.org/get-started/locally/
+torch
+torch-geometric
+numpy
+scikit-learn
+PyYAML

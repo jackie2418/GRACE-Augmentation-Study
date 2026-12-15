@@ -1,0 +1,15 @@
+DBLP:
+  activation: relu
+  base_model: GCNConv
+  drop_edge_rate_1: 0.0
+  drop_edge_rate_2: 0.0
+  drop_feature_rate_1: 0.3
+  drop_feature_rate_2: 0.3
+  learning_rate: 0.001
+  num_epochs: 1000
+  num_hidden: 256
+  num_layers: 2
+  num_proj_hidden: 256
+  seed: 42
+  tau: 0.7
+  weight_decay: 1.0e-05

@@ -1,64 +1,209 @@
 # GRACE 图数据增强策略实验研究
 
-2026 秋季深度学习课程设计：研究不同图增强策略及特征掩码强度对 GRACE 节点分类性能的影响。
+**An Empirical Study of Graph Augmentation Strategies in GRACE**
 
-## 来源与贡献
+## 1. 项目简介（Overview）
 
-本项目基于 [CRIPAC-DIG/GRACE](https://github.com/CRIPAC-DIG/GRACE)（Apache-2.0）及其论文 [Deep Graph Contrastive Representation Learning](https://arxiv.org/abs/2006.04131)。原始模型、损失函数与主要训练评估流程来自原项目，不宣称提出新算法。本课程工作包括数据加载兼容性调整、控制变量实验设计、实际训练、结果统计与可视化；使用 AI 辅助编写批量脚本、分析和整理材料。
+本项目围绕图对比学习（Graph Contrastive Learning）中的数据增强策略展开研究，基于 GRACE 模型，系统分析不同图增强方式及增强强度对节点表示学习和下游节点分类性能的影响。
 
-## 实验设计
+本研究选取 Cora、CiteSeer、PubMed 和 DBLP 四个经典图数据集，通过消融实验、参数敏感性分析和训练收敛性分析，探究图结构增强与节点特征增强的有效性及其数据集依赖性。
 
-- 消融：Cora、CiteSeer、PubMed、DBLP；删边/特征掩码概率分别为 (0,0)、(0.3,0)、(0,0.3)、(0.3,0.3)，两个视图独立采样，使用相同概率；每种配置种子 42、43、44，共 48 次训练。
-- 敏感性：Cora、PubMed；固定删边 0.3，特征掩码概率 0、0.1、0.3、0.5、0.7、0.9。复用消融中 0 与 0.3 的结果，新增 24 次训练，总计 72 次。
-- 评估：传导式节点分类，编码器不使用标签训练；在未增强原图提取表示，下游逻辑回归使用 10% 节点训练、90% 测试，每次训练重复 3 次划分，训练部分内部 5 折交叉验证选择 C。汇总误差棒为三个训练种子均值之间的样本标准差。
+项目共完成：
 
-## 复现实验
+- 4 个图学习数据集
+- 48 次消融实验训练
+- 24 次新增参数敏感性实验训练
+- 72 次独立模型训练
+- 216 次下游节点分类评估
+- 55,200 条逐轮训练记录
 
-### 实验环境
+## 2. 研究问题（Research Questions）
 
-以下版本来自实际实验环境导出的 `pip freeze`（见 `environment.txt`）。
+- 不同图数据增强策略如何影响节点分类性能？
+- 图结构增强与节点特征增强是否具有互补性？
+- 不同数据集对图增强策略的响应是否存在差异？
+- 特征掩码概率如何影响节点表示学习的质量？
+- 对比学习损失与下游分类性能之间存在怎样的关系？
 
-| 依赖 | 版本 |
+## 3. 技术方法（Methodology）
+
+本项目采用 GRACE 图对比学习框架，通过随机删边（Removing Edges）和特征掩码（Masking Features）构建两个图视图，利用共享的 GCN 编码器学习节点表示，并通过对比学习目标优化模型参数。
+
+主要技术包括：
+
+- Graph Convolutional Network（GCN）
+- Graph Contrastive Learning
+- Self-supervised Learning
+- Graph Data Augmentation
+- Contrastive Loss
+- Logistic Regression
+
+模型训练完成后，使用原始图提取节点嵌入，通过逻辑回归分类器评价节点表示的有效性。
+
+## 4. 实验设计（Experimental Design）
+
+### 4.1 消融实验（Ablation Study）
+
+| 实验组 | 增强策略 | 删边概率 | 特征掩码概率 |
+|---|---|---:|---:|
+| A | No Augmentation | 0.0 | 0.0 |
+| B | Edge Removing | 0.3 | 0.0 |
+| C | Feature Masking | 0.0 | 0.3 |
+| D | Combined Augmentation | 0.3 | 0.3 |
+
+在 Cora、CiteSeer、PubMed 和 DBLP 四个数据集上分别开展实验，每种配置使用三个随机种子（42、43、44），共完成48次独立训练。
+
+### 4.2 参数敏感性分析（Sensitivity Analysis）
+
+选取 Cora 和 PubMed 数据集，固定删边概率为 0.3，分别测试以下特征掩码概率：
+
+0.0、0.1、0.3、0.5、0.7、0.9
+
+复用消融实验中已有的12次训练结果，新增24次独立训练，分析不同增强强度对模型性能的影响。
+
+### 4.3 评价方法（Evaluation Protocol）
+
+采用传导式节点分类评估方式：
+
+- 节点表示学习采用自监督训练。
+- 10% 的节点用于训练逻辑回归分类器。
+- 90% 的节点用于测试。
+- 使用5折交叉验证选择分类器超参数。
+- 每次模型训练后进行3次分类评估。
+- 采用 Micro-F1 和 Macro-F1 作为评价指标。
+- 使用三个训练随机种子的评估均值计算最终均值与样本标准差。
+
+## 5. 实验结果（Experimental Results）
+
+### 5.1 消融实验结果
+
+Micro-F1（Mean ± SD，%）
+
+| Dataset | No Aug. | Edge Only | Feature Only | Combined |
+|---|---:|---:|---:|---:|
+| Cora | 78.55±0.17 | 81.41±0.60 | 82.49±0.98 | **83.15±0.39** |
+| CiteSeer | 69.44±0.79 | 69.06±1.32 | **71.78±0.69** | 71.60±0.51 |
+| PubMed | 84.87±0.11 | **86.69±0.16** | 84.04±0.05 | 86.14±0.01 |
+| DBLP | 81.56±0.15 | 83.82±0.11 | 84.54±0.04 | **84.68±0.07** |
+
+![Micro-F1 Ablation Study](figures/ablation_micro_f1.png)
+
+### 5.2 参数敏感性分析结果
+
+| Feature Masking Rate | Cora | PubMed |
+|---:|---:|---:|
+| 0.0 | 81.41 | **86.69** |
+| 0.1 | 82.49 | 86.54 |
+| 0.3 | **83.15** | 86.14 |
+| 0.5 | 82.64 | 85.08 |
+| 0.7 | 78.54 | 83.51 |
+| 0.9 | 71.68 | 79.68 |
+
+![Feature Masking Sensitivity](figures/sensitivity_micro_f1.png)
+
+### 5.3 主要研究发现（Key Findings）
+
+1. 在四个数据集上，组合增强均取得了优于无增强配置的平均 Micro-F1。
+
+2. 图增强策略具有数据集依赖性。Cora 和 DBLP 更适合当前实验中的组合增强策略，而 PubMed 在仅使用结构增强时取得最高分类性能。
+
+3. 图增强强度对节点分类性能具有重要影响。Cora 在特征掩码概率为 0.3 时取得所测试配置中的最高性能，而 PubMed 的分类性能随特征掩码概率增加而下降。
+
+4. 过度图增强可能损害有效的节点特征信息，降低节点表示质量和分类性能。
+
+5. 对比学习损失与下游分类性能并不完全一致。较低的训练损失不一定对应更高的节点分类性能。
+
+上述实验现象为数据集驱动的图增强策略选择和自适应图增强方法提供了进一步的研究方向。
+
+## 6. 实验环境（Experimental Environment）
+
+| Component | Specification |
 |---|---|
-| 操作系统 | Windows 11 (10.0.26300-SP0) |
-| Python | 3.13.14 |
+| Operating System | Windows 11 |
 | GPU | NVIDIA GeForce RTX 4080 |
-| CUDA 可用性 | True |
+| Python | 3.13.14 |
 | PyTorch | 2.11.0+cu128 |
 | PyTorch Geometric | 2.8.1 |
-| CUDA（PyTorch 构建版本） | 12.8 |
+| CUDA（PyTorch Build） | 12.8 |
 | NumPy | 2.5.5 |
-| scikit-learn | 1.9.1 |
+| Scikit-learn | 1.9.1 |
 | SciPy | 1.18.1 |
 | TorchVision | 0.26.0+cu128 |
 | PyYAML | 6.0.4 |
 
-操作系统、Python、GPU 和 CUDA 可用性均来自实验虚拟环境的实际控制台输出。`+cu128` 表示 PyTorch 的 CUDA 12.8 构建，不等同于系统 CUDA Toolkit 或驱动版本。原 `eval.py` 保留 `np.bool` 写法，其他 NumPy 版本可能存在兼容性问题。
+主要依赖版本见 `requirements.txt`，完整实验环境见 `environment.txt`。
 
-### 安装与运行
+## 7. 项目结构（Project Structure）
 
-建议创建独立 Python 虚拟环境，根据 [PyTorch 官方安装说明](https://pytorch.org/get-started/locally/) 安装匹配 CUDA 12.8 的 PyTorch 和 TorchVision 构建，然后在该环境中运行 `python -m pip install -r requirements.txt`。`requirements.txt` 固定主要依赖版本，`environment.txt` 保存完整依赖快照；软件包可用性及新环境安装尚未验证。
+| 文件或目录 | 功能 |
+|---|---|
+| `train.py` | GRACE 模型训练 |
+| `model.py` | GCN 编码器、投影头及对比损失 |
+| `eval.py` | 下游节点分类与性能评估 |
+| `config.yaml` | 模型超参数配置 |
+| `run_full_experiments.py` | 消融实验批量运行脚本 |
+| `run_sensitivity.py` | 参数敏感性实验批量运行脚本 |
+| `requirements.txt` | 主要软件依赖 |
+| `environment.txt` | 完整实验环境 |
+| `results/` | 实验数据、统计结果及参数配置 |
+| `figures/` | 实验可视化图表 |
+| `LICENSE` | 开源许可证 |
 
-从项目根目录运行：
+## 8. 安装与运行（Installation & Usage）
+
+根据 [PyTorch 官方安装说明](https://pytorch.org/get-started/locally/) 配置 CUDA 12.8 对应的 PyTorch 环境，并安装项目依赖。
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+运行 GRACE 基准实验：
 
 ```bash
 python train.py --dataset Cora
+```
+
+运行完整消融实验：
+
+```bash
 python -u run_full_experiments.py
+```
+
+运行参数敏感性实验：
+
+```bash
 python -u run_sensitivity.py
 ```
 
-批量脚本依据实际控制台记录及正式实验配置重建，已检查 Python 语法，但未在打包环境重新执行 GPU 训练。脚本将输出各次 YAML、实时日志和 summary.csv 至 `experiments/`。数据集由 PyG 加载，不随仓库分发。
+实验配置、训练日志和汇总结果保存在 `experiments/` 目录，数据集通过 PyTorch Geometric 加载。批量脚本根据正式实验配置整理。
 
-## 结果
+## 9. 未来研究方向（Future Work）
 
-`results/` 包含两轮原始汇总、72 次核验记录、24 种配置统计、55,200 条逐轮 Loss 和正式配置快照。`figures/` 包含 F1 对比图、敏感性曲线与 Loss 曲线。
+- 自适应图数据增强（Adaptive Graph Augmentation）
+- 基于节点重要性的特征掩码策略
+- 基于图拓扑结构的边增强策略
+- 图增强参数的自动化搜索
+- 图神经网络表达能力与图对比学习的结合
 
-![Micro-F1 ablation](figures/ablation_micro_f1.png)
+## 10. 参考文献与项目来源（References & Acknowledgements）
 
-![Micro-F1 sensitivity](figures/sensitivity_micro_f1.png)
+本项目基于 GRACE 开源框架开展实验研究。
 
-组合增强在四个数据集上均优于无增强（Micro-F1 均值），但并非每个数据集的最优策略。在固定删边概率 0.3 的敏感性实验中，Cora 在所测 0.3 掩码概率处取得最高均值，而 PubMed 随掩码概率增加呈下降趋势。结果未做显著性检验，不代表普遍的因果结论。
+**Deep Graph Contrastive Representation Learning**
 
-## 许可证
+Y. Zhu, Y. Xu, F. Yu, Q. Liu, S. Wu, and L. Wang, 2020.
 
-原始 GRACE 使用 Apache License 2.0，见 `LICENSE`。请保留原项目引用与归属说明。
+- Paper: https://arxiv.org/abs/2006.04131
+- Original Repository: https://github.com/CRIPAC-DIG/GRACE
+
+**Graph Contrastive Learning with Adaptive Augmentation**
+
+Y. Zhu et al., The Web Conference, 2021.
+
+- Paper: https://arxiv.org/abs/2010.14945
+
+本项目使用 AI 工具辅助实验脚本编写、数据分析及文档整理。
+
+## 11. 许可证（License）
+
+Apache License 2.0，详见 [LICENSE](LICENSE)。

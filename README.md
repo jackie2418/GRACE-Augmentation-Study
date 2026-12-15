@@ -14,7 +14,28 @@
 
 ## 复现实验
 
-在兼容的 CUDA 环境安装依赖（确切的软件版本尚待补录；原 `eval.py` 使用 `np.bool`，需注意 NumPy 版本兼容性）。从项目根目录运行：
+### 实验环境
+
+以下版本来自实际实验环境导出的 `pip freeze`（见 `environment.txt`）。
+
+| 依赖 | 版本 |
+|---|---|
+| PyTorch | 2.11.0+cu128 |
+| PyTorch Geometric | 2.8.1 |
+| CUDA（PyTorch 构建版本） | 12.8 |
+| NumPy | 2.5.5 |
+| scikit-learn | 1.9.1 |
+| SciPy | 1.18.1 |
+| TorchVision | 0.26.0+cu128 |
+| PyYAML | 6.0.4 |
+
+Python 版本、操作系统具体版本及 GPU 型号尚待运行环境信息确认。`+cu128` 表示 PyTorch 的 CUDA 12.8 构建，不等同于系统 CUDA Toolkit 或驱动版本。原 `eval.py` 保留 `np.bool` 写法，其他 NumPy 版本可能存在兼容性问题。
+
+### 安装与运行
+
+建议创建独立 Python 虚拟环境，根据 [PyTorch 官方安装说明](https://pytorch.org/get-started/locally/) 安装匹配 CUDA 12.8 的 PyTorch 和 TorchVision 构建，然后在该环境中运行 `python -m pip install -r requirements.txt`。`requirements.txt` 固定主要依赖版本，`environment.txt` 保存完整依赖快照；软件包可用性及新环境安装尚未验证。
+
+从项目根目录运行：
 
 ```bash
 python train.py --dataset Cora

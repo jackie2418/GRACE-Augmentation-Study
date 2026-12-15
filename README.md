@@ -20,6 +20,10 @@
 
 | 依赖 | 版本 |
 |---|---|
+| 操作系统 | Windows 11 (10.0.26300-SP0) |
+| Python | 3.13.14 |
+| GPU | NVIDIA GeForce RTX 4080 |
+| CUDA 可用性 | True |
 | PyTorch | 2.11.0+cu128 |
 | PyTorch Geometric | 2.8.1 |
 | CUDA（PyTorch 构建版本） | 12.8 |
@@ -29,7 +33,7 @@
 | TorchVision | 0.26.0+cu128 |
 | PyYAML | 6.0.4 |
 
-Python 版本、操作系统具体版本及 GPU 型号尚待运行环境信息确认。`+cu128` 表示 PyTorch 的 CUDA 12.8 构建，不等同于系统 CUDA Toolkit 或驱动版本。原 `eval.py` 保留 `np.bool` 写法，其他 NumPy 版本可能存在兼容性问题。
+操作系统、Python、GPU 和 CUDA 可用性均来自实验虚拟环境的实际控制台输出。`+cu128` 表示 PyTorch 的 CUDA 12.8 构建，不等同于系统 CUDA Toolkit 或驱动版本。原 `eval.py` 保留 `np.bool` 写法，其他 NumPy 版本可能存在兼容性问题。
 
 ### 安装与运行
 
